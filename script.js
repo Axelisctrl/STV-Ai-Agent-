@@ -1,243 +1,251 @@
 
 /* =========================================
-   STV — WEBSITE JAVASCRIPT
-   Source-to-Transaction Verification
+   STV — SOURCE-TO-TRANSACTION VERIFICATION
 ========================================= */
 
-/*
- IMPORTANT:
- Replace this placeholder with your n8n
- Transaction Verification Webhook URL.
+const N8N_TRANSACTION_WEBHOOK_URL =
+  "https://axelthepolymath.app.n8n.cloud/webhook/stv-transaction";
 
- Keep this as a test URL until you are ready
- to activate your production workflow.
-*/
+const N8N_AGREEMENT_WEBHOOK_URL =
+  "https://axelthepolymath.app.n8n.cloud/webhook/stv-agreement-upload";
 
-const N8N_WEBHOOK_URL = "https://axelthepolymath.app.n8n.cloud/webhook-test/stv-transaction";
-
-
-/* =========================================
-   DASHBOARD DATA
-========================================= */
-
+/* Dashboard counters */
 let agreementCount = 0;
 let transactionCount = 0;
 let verifiedCount = 0;
 let discrepancyCount = 0;
 
 function updateDashboard() {
-    document.getElementById("agreementCount").textContent = agreementCount;
-    document.getElementById("transactionCount").textContent = transactionCount;
-    document.getElementById("verifiedCount").textContent = verifiedCount;
-    document.getElementById("discrepancyCount").textContent = discrepancyCount;
+  document.getElementById("agreementCount").textContent = agreementCount;
+  document.getElementById("transactionCount").textContent = transactionCount;
+  document.getElementById("verifiedCount").textContent = verifiedCount;
+  document.getElementById("discrepancyCount").textContent = discrepancyCount;
 }
 
+/* Read n8n responses safely */
+async function readResponse(response) {
+  const raw = await response.text();
+
+  if (!raw) return {};
+
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return { message: raw };
+  }
+}
 
 /* =========================================
-   AGREEMENT UPLOAD
+   AGREEMENT UPLOAD — PDF
 ========================================= */
 
 const agreementForm = document.getElementById("agreementForm");
 
 agreementForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    const formData = new FormData(agreementForm);
-    const file = formData.get("agreement_file");
+  const button = agreementForm.querySelector('button[type="submit"]');
+  const formData = new FormData(agreementForm);
+  const file = formData.get("agreement_file");
 
-    if (!file || file.size === 0) {
-        alert("Please select an agreement PDF.");
-        return;
+  if (!file || !file.name) {
+    alert("Please select a signed agreement PDF.");
+    return;
+  }
+
+  if (
+    file.type !== "application/pdf" &&
+    !file.name.toLowerCase().endsWith(".pdf")
+  ) {
+    alert("Only PDF agreements are accepted.");
+    return;
+  }
+
+  try {
+    button.disabled = true;
+    button.textContent = "Uploading agreement...";
+
+    const response = await fetch(N8N_AGREEMENT_WEBHOOK_URL, {
+      method: "POST",
+      body: formData
+    });
+
+    const result = await readResponse(response);
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || result.error ||
+        `Agreement submission failed (${response.status}).`
+      );
     }
-
-    if (file.type !== "application/pdf") {
-        alert("Please upload a PDF document.");
-        return;
-    }
-
-    /*
-      This currently provides a local interface only.
-      The document is NOT yet stored or sent to n8n.
-      We will connect a separate secure upload workflow.
-    */
 
     agreementCount++;
     updateDashboard();
 
     alert(
-        "Agreement information received by the website. " +
-        "Document storage and n8n upload integration are not connected yet."
+      "Agreement submitted to STV.\n\n" +
+      "Reference: " + (result.agreement_reference || formData.get("agreement_reference")) +
+      "\nStatus: " + (result.status || "Received") +
+      (result.source_id ? "\nSource ID: " + result.source_id : "") +
+      (result.message ? "\n" + result.message : "")
     );
 
     agreementForm.reset();
+
+  } catch (error) {
+    console.error("STV agreement upload error:", error);
+    alert("Agreement upload failed: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Upload Agreement";
+  }
 });
 
-
 /* =========================================
-   TRANSACTION SUBMISSION
+   TRANSACTION SUBMISSION — JSON
 ========================================= */
 
 const transactionForm = document.getElementById("transactionForm");
 
 transactionForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    const submitButton = transactionForm.querySelector(
-        'button[type="submit"]'
+  const button = transactionForm.querySelector('button[type="submit"]');
+  const formData = new FormData(transactionForm);
+
+  const transaction = {
+    transaction_reference: formData.get("transaction_reference"),
+    company_name: formData.get("company_name"),
+    supplier_name: formData.get("supplier_name"),
+    description: formData.get("description"),
+    agreement_reference: formData.get("agreement_reference"),
+    transaction_amount: Number(formData.get("transaction_amount")),
+    tax_amount: Number(formData.get("tax_amount") || 0),
+    currency: formData.get("currency"),
+    transaction_date: formData.get("transaction_date"),
+    payment_due_date: formData.get("payment_due_date"),
+    transaction_type: formData.get("transaction_type"),
+    payment_method: formData.get("payment_method"),
+    account_category: formData.get("account_category"),
+    submitted_by: formData.get("submitted_by")
+  };
+
+  if (
+    !Number.isFinite(transaction.transaction_amount) ||
+    transaction.transaction_amount < 0 ||
+    !Number.isFinite(transaction.tax_amount) ||
+    transaction.tax_amount < 0
+  ) {
+    alert("Please enter valid non-negative transaction amounts.");
+    return;
+  }
+
+  try {
+    button.disabled = true;
+    button.textContent = "Submitting transaction...";
+
+    const response = await fetch(N8N_TRANSACTION_WEBHOOK_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(transaction)
+    });
+
+    const result = await readResponse(response);
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || result.error ||
+        `Transaction submission failed (${response.status}).`
+      );
+    }
+
+    transactionCount++;
+
+    displayVerificationResult(transaction, result);
+    updateDashboard();
+
+    alert(
+      "Transaction received by STV.\n\n" +
+      "Status: " + (result.status || "Pending review") +
+      (result.message ? "\n" + result.message : "")
     );
 
-    if (!N8N_WEBHOOK_URL.startsWith("https://")) {
-        alert("Please add your n8n webhook URL in script.js first.");
-        return;
-    }
+    transactionForm.reset();
 
-    const formData = new FormData(transactionForm);
+  } catch (error) {
+    console.error("STV transaction error:", error);
+    alert("Transaction submission failed: " + error.message);
 
-    const transaction = {
-        transaction_reference: formData.get("transaction_reference"),
-        company_name: formData.get("company_name"),
-        supplier_name: formData.get("supplier_name"),
-        description: formData.get("description"),
-        agreement_reference: formData.get("agreement_reference"),
-        transaction_amount: Number(formData.get("transaction_amount")),
-        tax_amount: Number(formData.get("tax_amount") || 0),
-        currency: formData.get("currency"),
-        transaction_date: formData.get("transaction_date"),
-        payment_due_date: formData.get("payment_due_date"),
-        transaction_type: formData.get("transaction_type"),
-        payment_method: formData.get("payment_method"),
-        account_category: formData.get("account_category"),
-        submitted_by: formData.get("submitted_by")
-    };
-
-    if (
-        !Number.isFinite(transaction.transaction_amount) ||
-        transaction.transaction_amount < 0 ||
-        !Number.isFinite(transaction.tax_amount) ||
-        transaction.tax_amount < 0
-    ) {
-        alert("Please enter valid non-negative transaction amounts.");
-        return;
-    }
-
-    try {
-        submitButton.disabled = true;
-        submitButton.textContent = "Submitting...";
-
-        const response = await fetch(N8N_WEBHOOK_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(transaction)
-        });
-
-        if (!response.ok) {
-            throw new Error("The n8n server returned an error.");
-        }
-
-        const result = await response.json();
-
-        transactionCount++;
-
-        displayVerificationResult(transaction, result);
-        updateDashboard();
-
-        alert("Transaction submitted successfully.");
-
-        transactionForm.reset();
-
-    } catch (error) {
-        console.error("STV submission error:", error);
-
-        alert(
-            "The transaction could not be submitted. " +
-            "Check your webhook URL, n8n workflow, and CORS settings."
-        );
-
-    } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = "Submit Transaction for Verification";
-    }
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit Transaction for Verification";
+  }
 });
-
 
 /* =========================================
    DISPLAY VERIFICATION RESULTS
 ========================================= */
 
 function displayVerificationResult(transaction, result) {
+  const verificationTable = document.getElementById("verificationTable");
+  const reviewTable = document.getElementById("reviewTable");
 
-    const verificationTable = document.getElementById("verificationTable");
-    const reviewTable = document.getElementById("reviewTable");
+  const status = result.status || "PENDING HUMAN REVIEW";
 
-    const status = result.status || "PENDING HUMAN REVIEW";
+  const row = document.createElement("tr");
 
-    const row = document.createElement("tr");
+  const values = [
+    transaction.transaction_reference,
+    transaction.agreement_reference,
+    transaction.transaction_amount.toFixed(2) + " " + transaction.currency,
+    status
+  ];
 
-    const values = [
-        transaction.transaction_reference,
-        transaction.agreement_reference,
-        transaction.transaction_amount.toFixed(2) + " " + transaction.currency,
-        status
-    ];
+  values.forEach(function(value) {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.appendChild(cell);
+  });
 
-    values.forEach(function(value) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
-    });
+  if (verificationTable.textContent.includes("No verification results")) {
+    verificationTable.innerHTML = "";
+  }
 
-    if (
-        verificationTable.children.length === 1 &&
-        verificationTable.textContent.includes("No verification results")
-    ) {
-        verificationTable.innerHTML = "";
-    }
+  verificationTable.appendChild(row);
 
-    verificationTable.appendChild(row);
+  if (status === "VERIFIED") verifiedCount++;
+  if (status === "DISCREPANCY DETECTED") discrepancyCount++;
 
-    if (status === "VERIFIED") {
-        verifiedCount++;
-    }
+  const reviewRow = document.createElement("tr");
 
-    if (status === "DISCREPANCY DETECTED") {
-        discrepancyCount++;
-    }
+  const reviewValues = [
+    transaction.transaction_reference,
+    result.message || result.explanation || "Review verification evidence",
+    "Pending accountant review"
+  ];
 
-    const reviewRow = document.createElement("tr");
+  reviewValues.forEach(function(value) {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    reviewRow.appendChild(cell);
+  });
 
-    const reviewValues = [
-        transaction.transaction_reference,
-        result.message || "Review verification evidence",
-        "Pending accountant review"
-    ];
+  const actionCell = document.createElement("td");
+  actionCell.textContent = "Manual review required";
+  reviewRow.appendChild(actionCell);
 
-    reviewValues.forEach(function(value) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        reviewRow.appendChild(cell);
-    });
+  if (reviewTable.textContent.includes("No transactions awaiting review")) {
+    reviewTable.innerHTML = "";
+  }
 
-    const actionCell = document.createElement("td");
-    actionCell.textContent = "Manual review required";
-    reviewRow.appendChild(actionCell);
-
-    if (
-        reviewTable.children.length === 1 &&
-        reviewTable.textContent.includes("No transactions awaiting review")
-    ) {
-        reviewTable.innerHTML = "";
-    }
-
-    reviewTable.appendChild(reviewRow);
+  reviewTable.appendChild(reviewRow);
 }
 
-
-/* =========================================
-   INITIALIZE WEBSITE
-========================================= */
-
+/* Initialize */
 updateDashboard();
 
-console.log("STV website JavaScript loaded successfully.");
+console.log("STV connected to its production webhook URLs.");
+
