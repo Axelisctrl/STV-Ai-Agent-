@@ -13,7 +13,7 @@
  to activate your production workflow.
 */
 
-const N8N_WEBHOOK_URL = "PASTE_YOUR_N8N_WEBHOOK_URL_HERE";
+const N8N_WEBHOOK_URL = "https://axelthepolymath.app.n8n.cloud/webhook-test/stv-transaction";
 
 
 /* =========================================
