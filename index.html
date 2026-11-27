@@ -1,0 +1,369 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="STV - Source-to-Transaction Verification accounting platform">
+    <title>STV | Transaction Verification</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">STV</div>
+
+        <div class="logo-description">
+            SOURCE-TO-TRANSACTION<br>
+            VERIFICATION
+        </div>
+
+        <nav class="nav-menu">
+            <a href="#dashboard" class="active">Dashboard</a>
+            <a href="#agreements">Upload Agreement</a>
+            <a href="#transactions">Submit Transaction</a>
+            <a href="#verification">Verification Results</a>
+            <a href="#review">Accountant Review</a>
+        </nav>
+
+        <div style="margin-top:50px; color:#AAB8C7; font-size:12px;">
+            STV Accounting System<br>
+            Version 1.0
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <header class="topbar">
+            <div>
+                <h1 class="page-title">STV Dashboard</h1>
+                <p class="page-subtitle">
+                    Source-to-Transaction Verification
+                </p>
+            </div>
+
+            <div class="user-profile">
+                Accountant | Administrator
+            </div>
+        </header>
+
+
+        <!-- DASHBOARD -->
+        <section id="dashboard">
+
+            <div class="dashboard-grid">
+
+                <div class="stat-card">
+                    <h3>Total Agreements</h3>
+                    <div class="number" id="agreementCount">0</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Submitted Transactions</h3>
+                    <div class="number" id="transactionCount">0</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Verified Transactions</h3>
+                    <div class="number" id="verifiedCount">0</div>
+                </div>
+
+                <div class="stat-card">
+                    <h3>Discrepancies Detected</h3>
+                    <div class="number" id="discrepancyCount">0</div>
+                </div>
+
+            </div>
+
+            <div class="panel">
+                <h2 class="panel-title">Welcome to STV</h2>
+
+                <p>
+                    STV is an AI-assisted accounting verification
+                    system designed to compare accounting transactions
+                    against their corresponding signed agreements.
+                </p>
+
+                <p style="margin-top:12px;">
+                    Upload an agreement, submit its corresponding
+                    transaction, and allow the verification system
+                    to identify potential discrepancies.
+                </p>
+            </div>
+
+        </section>
+
+
+        <!-- AGREEMENT UPLOAD -->
+        <section id="agreements" class="panel">
+
+            <h2 class="panel-title">1. Source Agreement Upload</h2>
+
+            <p style="margin-bottom:20px;">
+                Upload the signed agreement before submitting
+                the corresponding accounting transaction.
+            </p>
+
+            <form id="agreementForm" class="form-container">
+
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" name="company_name"
+                        placeholder="Enter company name" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Supplier or Customer Name</label>
+                    <input type="text" name="party_name"
+                        placeholder="Enter supplier or customer" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Agreement Reference</label>
+                    <input type="text" name="agreement_reference"
+                        placeholder="AGR-001" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Agreement Document (PDF)</label>
+                    <input type="file" name="agreement_file"
+                        accept=".pdf,application/pdf" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Additional Notes</label>
+                    <textarea name="notes"
+                        rows="4"
+                        placeholder="Optional information"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Upload Agreement
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <!-- TRANSACTION SUBMISSION -->
+        <section id="transactions" class="panel">
+
+            <h2 class="panel-title">2. Transaction Submission</h2>
+
+            <p style="margin-bottom:20px;">
+                Enter the accounting transaction independently.
+                STV will use its agreement reference to locate
+                the corresponding source document.
+            </p>
+
+            <form id="transactionForm" class="form-container">
+
+                <div class="form-group">
+                    <label>Transaction Reference</label>
+                    <input type="text" name="transaction_reference"
+                        placeholder="TRX-001" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Company Name</label>
+                    <input type="text" name="company_name"
+                        placeholder="Company name" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Supplier or Customer Name</label>
+                    <input type="text" name="supplier_name"
+                        placeholder="Supplier or customer" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Transaction Description</label>
+                    <textarea name="description"
+                        rows="3"
+                        placeholder="Describe the transaction"
+                        required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Agreement Reference</label>
+                    <input type="text" name="agreement_reference"
+                        placeholder="AGR-001" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Transaction Amount</label>
+                    <input type="number" name="transaction_amount"
+                        step="0.01" min="0"
+                        placeholder="10000.00" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Tax Amount</label>
+                    <input type="number" name="tax_amount"
+                        step="0.01" min="0"
+                        placeholder="0.00">
+                </div>
+
+                <div class="form-group">
+                    <label>Currency</label>
+                    <select name="currency" required>
+                        <option value="">Select currency</option>
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                        <option value="LBP">LBP</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Transaction Date</label>
+                    <input type="date" name="transaction_date" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Payment Due Date</label>
+                    <input type="date" name="payment_due_date">
+                </div>
+
+                <div class="form-group">
+                    <label>Transaction Type</label>
+                    <select name="transaction_type" required>
+                        <option value="">Select type</option>
+                        <option value="Accounts Payable">Accounts Payable</option>
+                        <option value="Accounts Receivable">Accounts Receivable</option>
+                        <option value="Expense">Expense</option>
+                        <option value="Revenue">Revenue</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Payment Method</label>
+                    <select name="payment_method">
+                        <option value="">Select method</option>
+                        <option value="Bank Transfer">Bank Transfer</option>
+                        <option value="Cash">Cash</option>
+                        <option value="Cheque">Cheque</option>
+                        <option value="Credit Card">Credit Card</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Accounting Account or Category</label>
+                    <input type="text" name="account_category"
+                        placeholder="Accounts Payable - Trade Creditors">
+                </div>
+
+                <div class="form-group">
+                    <label>Submitted By</label>
+                    <input type="text" name="submitted_by"
+                        placeholder="Employee or accountant name" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Submit Transaction for Verification
+                </button>
+
+            </form>
+
+        </section>
+
+
+        <!-- VERIFICATION RESULTS -->
+        <section id="verification" class="panel">
+
+            <h2 class="panel-title">3. Verification Results</h2>
+
+            <p style="margin-bottom:18px;">
+                Review the results generated by the STV verification
+                workflow.
+            </p>
+
+            <div class="table-container">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transaction Reference</th>
+                            <th>Agreement Reference</th>
+                            <th>Transaction Amount</th>
+                            <th>Verification Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="verificationTable">
+                        <tr>
+                            <td colspan="4">
+                                No verification results available yet.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- ACCOUNTANT REVIEW -->
+        <section id="review" class="panel">
+
+            <h2 class="panel-title">4. Accountant Review</h2>
+
+            <p style="margin-bottom:18px;">
+                The accountant reviews the evidence and determines
+                the appropriate action. AI findings do not
+                automatically approve or modify accounting records.
+            </p>
+
+            <div class="table-container">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Transaction Reference</th>
+                            <th>AI Finding</th>
+                            <th>Review Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="reviewTable">
+                        <tr>
+                            <td colspan="4">
+                                No transactions awaiting review.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer style="text-align:center; padding:25px; color:#7B8794;">
+            STV — Source-to-Transaction Verification
+            <br>
+            AI-Assisted Accounting Verification System
+        </footer>
+
+    </main>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
